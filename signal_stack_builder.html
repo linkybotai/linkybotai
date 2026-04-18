@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Signal Stack Builder — LinkyBot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:#0F172A;--surface:#131f3d;--surface-2:#18274b;--ink:#eaf2ff;--muted:#9eb3d5;
+      --blue:#3A90DA;--cyan:#27AAE2;--sky:#33D2F9;--green:#06de3c;--danger:#ff7a90;
+      --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(1200px 500px at 10% -20%,#1c3363 0%,var(--bg) 55%);color:var(--ink);font-family:"DM Sans",system-ui,sans-serif;line-height:1.45}
+    .wrap{max-width:1120px;margin:0 auto;padding:20px 16px 48px}
+    .hero{border:1px solid #2d4477;background:linear-gradient(145deg,rgba(39,170,226,.18),rgba(51,210,249,.06));border-radius:16px;padding:22px;margin-bottom:16px}
+    h1,h2,h3{font-family:"Bricolage Grotesque",sans-serif;margin:0 0 10px}
+    h1{font-size:clamp(1.6rem,2.7vw,2.4rem)}
+    .sub{color:var(--muted);margin:0}
+    .layout{display:grid;grid-template-columns:1fr;gap:14px}
+    @media(min-width:980px){.layout{grid-template-columns:360px 1fr}.sticky{position:sticky;top:10px}}
+    .panel{background:var(--surface);border:1px solid #2a4273;border-radius:14px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.24)}
+
+    .steps{display:flex;gap:6px;margin-bottom:10px}
+    .step{flex:1;text-align:center;padding:7px 8px;border-radius:999px;border:1px solid #304d85;background:#20305a;color:#8ea9d5;font-size:.75rem}
+    .step.active{background:rgba(39,170,226,.22);border-color:var(--sky);color:#d9f7ff}
+
+    .question{margin:6px 0 10px;font-size:1.02rem}
+    .opts{display:grid;gap:8px}
+    .opt{width:100%;text-align:left;cursor:pointer;border-radius:10px;border:1px solid #35548e;background:var(--surface-2);padding:10px;color:var(--ink)}
+    .opt:hover{border-color:var(--sky)}
+    .opt.active{border-color:var(--green);box-shadow:inset 0 0 0 1px rgba(6,222,60,.35)}
+    .opt small{display:block;color:var(--muted)}
+
+    .nav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
+    .btn{padding:9px 12px;border-radius:10px;border:1px solid #395b9b;background:#1d2f57;color:var(--ink);font-weight:700;cursor:pointer}
+    .btn.primary{border:none;background:linear-gradient(90deg,var(--blue),var(--cyan));color:#fff}
+    .btn:disabled{opacity:.45;cursor:not-allowed}
+
+    .badge{display:inline-block;padding:4px 10px;border-radius:999px;border:1px solid #3f6bac;background:rgba(58,144,218,.16);font-size:.76rem;color:#cfe9ff;margin-bottom:10px}
+    .section{margin-bottom:12px}
+    .section h3{display:flex;align-items:center;gap:6px;font-size:1.03rem}
+    .tip{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:.72rem;cursor:help;background:rgba(51,210,249,.2);border:1px solid rgba(51,210,249,.5);color:#def7ff}
+    .box{position:relative;border:1px solid #2b467e;background:#0f1a35;border-radius:10px;padding:10px}
+    pre{margin:0;white-space:pre-wrap;font-family:var(--mono);font-size:.81rem;color:#ddf0ff}
+    .copy{position:absolute;right:8px;top:8px;padding:4px 8px;font-size:.72rem;border-radius:7px;border:1px solid #3c64a8;background:#223a6e;color:#e5f2ff;cursor:pointer}
+    ul{padding-left:18px;margin:8px 0 0} li{margin-bottom:6px}
+
+    .filters{display:grid;gap:8px}
+    .f{border:1px solid #30518f;background:#122243;padding:9px;border-radius:9px}
+    .f b{display:block}
+    .f em{display:block;color:#8fe5ff;font-style:normal;font-size:.83rem}
+    .f span{display:block;color:var(--muted);font-size:.86rem}
+
+    .meta{display:grid;grid-template-columns:1fr;gap:8px}
+    @media(min-width:620px){.meta{grid-template-columns:1fr 1fr}}
+    .mini{border:1px solid #315191;background:#122243;border-radius:10px;padding:10px}
+    .mini b{display:block;margin-bottom:5px}
+    .warn{color:#ffd8de}
+    .cta{margin-top:14px;border:1px solid rgba(6,222,60,.5);background:rgba(6,222,60,.1);border-radius:12px;padding:12px}
+    a{color:#8be0ff}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <h1>Build a high-signal prospect list in 5 minutes, not 5 hours</h1>
+    <p class="sub">Select vertical + trigger signal, then paste your Sales Navigator stack, Boolean syntax, QA checks, and Google fallback operators.</p>
+  </section>
+
+  <div class="layout">
+    <aside class="panel sticky">
+      <div id="steps" class="steps"></div>
+      <div id="wizard"></div>
+      <div class="nav">
+        <button id="back" class="btn">Back</button>
+        <button id="next" class="btn primary">Next</button>
+      </div>
+    </aside>
+
+    <main class="panel">
+      <div id="pill" class="badge"></div>
+
+      <section class="section">
+        <h3>Sales Nav filter stack <span class="tip" title="Returns accounts/leads with matching ICP and trigger intent. Misses hidden/private profile activity and stale company pages.">?</span></h3>
+        <div id="filters" class="filters"></div>
+        <div class="box" style="margin-top:8px;">
+          <button class="copy" data-copy="stackText">Copy</button>
+          <pre id="stackText"></pre>
+        </div>
+      </section>
+
+      <section class="section">
+        <h3>Boolean string <span class="tip" title="Sales Navigator keyword syntax. Returns title/keyword matches; may miss abbreviations you did not include.">?</span></h3>
+        <div class="box">
+          <button class="copy" data-copy="booleanText">Copy</button>
+          <pre id="booleanText"></pre>
+        </div>
+      </section>
+
+      <section class="section">
+        <h3>Manual QA checklist <span class="tip" title="2-minute profile sanity checks before outreach. Misses intent signals that are only visible in private communities.">?</span></h3>
+        <ul id="qa"></ul>
+      </section>
+
+      <section class="section">
+        <h3>Message angle</h3>
+        <div class="box"><pre id="angle"></pre></div>
+      </section>
+
+      <section class="section">
+        <h3>Google operator recipes <span class="tip" title="Cross-check recent changes and announcements outside LinkedIn.">?</span></h3>
+        <div class="box">
+          <button class="copy" data-copy="googleText">Copy</button>
+          <pre id="googleText"></pre>
+        </div>
+      </section>
+
+      <section class="meta section">
+        <div class="mini"><b>What this misses</b><span id="misses" class="warn"></span></div>
+        <div class="mini"><b>Freshness window</b><span id="fresh"></span></div>
+      </section>
+
+      <div class="cta">LinkyBot runs this as a done-for-you managed service for 50+ clients. <a href="https://www.linkybot.ai" target="_blank" rel="noopener">Learn more</a></div>
+    </main>
+  </div>
+</div>
+
+<script>
+const VERTICALS = [
+  { key:'real_estate', label:'Real estate', note:'Agents, brokers, teams, mortgage-adjacent' },
+  { key:'mortgage', label:'Mortgage', note:'LOs, branch managers, lending ops' },
+  { key:'legal', label:'Legal', note:'Partners, practice heads, legal ops' },
+  { key:'consulting', label:'Consulting', note:'Independent + boutique consulting firms' },
+  { key:'b2b_saas', label:'B2B SaaS', note:'Founders, GTM, RevOps teams' },
+  { key:'professional_services', label:'Professional services', note:'Agency/accounting/advisory services' },
+  { key:'custom', label:'Custom', note:'Start with nearest template and edit keywords' }
+];
+const SIGNALS = [
+  'Job change in last 90 days',
+  'Hiring activity',
+  'Content activity in last 30 days',
+  'Warm-path / mutual connection',
+  'Event or announcement trigger'
+];
+const ROLES = [
+  'Decision-maker (owner/founder/VP+)',
+  'Operator (manager/director)',
+  'Influencer (senior IC)'
+];
+const ROLE_KEYWORDS = {
+  'Decision-maker (owner/founder/VP+)': '("owner" OR "founder" OR "co-founder" OR "partner" OR "vp" OR "head of")',
+  'Operator (manager/director)': '("director" OR "manager" OR "operations lead" OR "program lead")',
+  'Influencer (senior IC)': '("senior" OR "principal" OR "specialist" OR "consultant" OR "strategist")'
+};
+
+const LIB = {
+  real_estate: {
+    baseBoolean:'("real estate" OR "broker" OR "mortgage" OR "loan officer" OR "team lead") AND ("listing" OR "buyer" OR "seller" OR "referral")',
+    qa:[
+      'Role is currently active and in your target geography.',
+      'Company/headcount fits your service capacity.',
+      'At least one visible trigger exists (new role, post, hiring, announcement).',
+      'Profile has a practical contact path (DM, website, email pattern).'
+    ],
+    misses:'Silent top producers who rarely post and profiles with hidden updates.',
+    fresh:'Best within 14–30 days. Role-change signals degrade after ~45 days.',
+    angle:{
+      'Job change in last 90 days':'Congrats on the new role—this is usually the moment teams reset pipeline standards and lead qualification speed.',
+      'Hiring activity':'You’re hiring into growth; now is when lead quality controls decide whether headcount creates margin or chaos.',
+      'Content activity in last 30 days':'Your recent activity shows active demand capture; there’s an opportunity to convert that attention into booked conversations faster.',
+      'Warm-path / mutual connection':'Since there’s a mutual path, I’ll keep this practical: a signal-first list can prioritize prospects already in motion.',
+      'Event or announcement trigger':'Announcements create a short response window—precision targeting right now tends to outperform broad outreach.'
+    },
+    google:[
+      'site:linkedin.com/in ("real estate" OR broker) ("joined" OR "promoted" OR "new role") "city"',
+      'site:linkedin.com/company (real estate OR mortgage) ("hiring" OR "we are hiring")',
+      '"real estate team" "expansion" "city"'
+    ],
+    filters:[
+      {path:'Lead Filters → Geography', value:'Target metro + 25mi radius', hit:'Local decision-makers with active market coverage', miss:'Remote leaders who support the market from elsewhere'},
+      {path:'Lead Filters → Industry', value:'Real Estate; Financial Services (Mortgage)', hit:'Core housing transaction ecosystem', miss:'Adjacent vendors filed under software/services'},
+      {path:'Lead Filters → Seniority Level', value:'Owner, Partner, VP, Director', hit:'Higher probability buying authority', miss:'Influential coordinators without senior titles'},
+      {path:'Lead Filters → Function', value:'Sales, Operations, Business Development', hit:'Revenue and pipeline stakeholders', miss:'Back-office stakeholders who still influence tool choice'}
+    }
+  },
+  professional_services: {
+    baseBoolean:'("professional services" OR "agency" OR "accounting" OR "advisory") AND ("client acquisition" OR "pipeline" OR "retainer" OR "proposal")',
+    qa:[
+      'Service firm (not product-only) is confirmed in About/company description.',
+      'Title suggests budget control or implementation influence.',
+      'Signal is recent enough to justify immediate outreach.',
+      'Outreach angle can map to utilization, win-rate, or delivery capacity.'
+    ],
+    misses:'Referral-only firms with minimal digital footprint and ghostwritten profiles.',
+    fresh:'Hiring/content signals: 21–45 days. Warm-path: valid while relationship remains active.',
+    angle:{
+      'Job change in last 90 days':'Leadership transitions are when service firms can still redesign qualification before old habits lock in.',
+      'Hiring activity':'Adding team capacity is the exact point when pipeline quality either scales or erodes margins.',
+      'Content activity in last 30 days':'Your recent publishing cadence suggests demand momentum; this can be turned into higher-quality discovery calls quickly.',
+      'Warm-path / mutual connection':'Because we share a trusted path, I’ll skip the fluff and focus on a practical way to prioritize best-fit buyers.',
+      'Event or announcement trigger':'Post-announcement attention windows are short—tight targeting now improves response quality.'
+    },
+    google:[
+      'site:linkedin.com/in ("agency" OR "advisory" OR "accounting") ("new role" OR "joined")',
+      'site:linkedin.com/company ("professional services") ("hiring" OR "expanding")',
+      '"boutique firm" "client growth" "announcement"'
+    ],
+    filters:[
+      {path:'Lead Filters → Industry', value:'Management Consulting; Accounting; Marketing Services; IT Services', hit:'Core B2B service-provider categories', miss:'Niche categories mislabeled in LinkedIn taxonomy'},
+      {path:'Lead Filters → Company Headcount', value:'1–200', hit:'SMB to lower-midmarket fit', miss:'Very small solo practices if headcount is not updated'},
+      {path:'Lead Filters → Department Headcount Growth', value:'Positive (6 months)', hit:'Teams actively scaling', miss:'Firms scaling contractors instead of FTE'},
+      {path:'Lead Filters → Seniority + Function', value:'Owner/Founder/Partner/VP/Director + Ops/BD/Marketing/Finance', hit:'Roles tied to growth decisions', miss:'Practice leaders with atypical titles'}
+    ]
+  },
+  consulting: {
+    baseBoolean:'("consulting" OR "advisor" OR "fractional") AND ("strategy" OR "operations" OR "transformation" OR "growth")',
+    qa:[
+      'Consulting offer is clear in headline/about section.',
+      'Buyer segment matches your ICP (SMB, MM, Enterprise).',
+      'Trigger is explicit (recent post, role shift, hiring, event).',
+      'Contactability exists (active profile, website, or reachable channel).'
+    ],
+    misses:'Stealth independent consultants and repositioning firms with outdated profiles.',
+    fresh:'Content: 7–21 days. Hiring/events: 14–45 days.',
+    angle:{
+      'Job change in last 90 days':'A fresh mandate is usually when consulting leaders are most open to upgrading pipeline targeting assumptions.',
+      'Hiring activity':'Hiring implies delivery confidence; now is ideal for tightening lead quality so utilization stays healthy.',
+      'Content activity in last 30 days':'Recent thought leadership indicates active demand shaping—signal-first prospecting can turn that into meetings faster.',
+      'Warm-path / mutual connection':'With a mutual path in place, this is a low-friction moment to compare qualification frameworks.',
+      'Event or announcement trigger':'Event-driven outreach works best in the first response window—before competitors normalize the message.'
+    },
+    google:[
+      'site:linkedin.com/in ("management consultant" OR "fractional") ("posted" OR "shared")',
+      'site:linkedin.com/company ("consulting") ("hiring" OR "expansion" OR "launch")',
+      '"consulting firm" "announced" "partnership"'
+    ],
+    filters:[
+      {path:'Lead Filters → Industry', value:'Management Consulting; Business Consulting & Services', hit:'Explicit consulting firms', miss:'Consultancies categorized under specialized industries'},
+      {path:'Lead Filters → Company Headcount', value:'11–200', hit:'Established boutiques and growth firms', miss:'Solo fractional practices'},
+      {path:'Lead Filters → Posted on LinkedIn (30 days)', value:'Yes', hit:'High recency activity for contextual outreach', miss:'Strong operators who do not publish'},
+      {path:'Lead Filters → Seniority + Years in Position', value:'Partner/Principal/Owner/Founder/Director + <2 years', hit:'Leaders likely in transition mode', miss:'Long-tenured leaders still exploring change'}
+    ]
+  }
+};
+
+const FALLBACK = { mortgage:'real_estate', legal:'professional_services', b2b_saas:'professional_services', custom:'consulting' };
+const SIGNAL_FILTERS = {
+  'Job change in last 90 days':[
+    {path:'Lead Filters → Changed jobs', value:'Past 90 days: Yes', hit:'Recent role transitions with high receptivity', miss:'Internal scope changes without title change'},
+    {path:'Lead Filters → Years in current position', value:'<1 year', hit:'Onboarding/transition urgency', miss:'New mandate leaders with same tenure marker'}
+  ],
+  'Hiring activity':[
+    {path:'Company Filters → Headcount growth', value:'Positive in last 6 months', hit:'Demand and expansion indicators', miss:'Contractor-heavy growth'},
+    {path:'Spotlights', value:'Hiring on LinkedIn', hit:'Active recruiting signals', miss:'Hiring run outside LinkedIn'}
+  ],
+  'Content activity in last 30 days':[
+    {path:'Lead Filters → Posted content', value:'Past 30 days: Yes', hit:'Recent activity for contextual opening lines', miss:'Comment-only or private-mode actors'},
+    {path:'Lead Filters → Keywords', value:'Campaign/problem keywords', hit:'Topic relevance filtering', miss:'Equivalent terms not included in query'}
+  ],
+  'Warm-path / mutual connection':[
+    {path:'Relationship Filters → Connection degree', value:'2nd degree', hit:'Prospects with intro pathways', miss:'Strong 3rd-degree opportunities'},
+    {path:'Relationship Filters → Shared groups/schools/companies', value:'Prioritize overlaps', hit:'Trust accelerators for reply rate', miss:'Unlisted relationship paths'}
+  ],
+  'Event or announcement trigger':[
+    {path:'Lead Filters → Keywords', value:'"launch" OR "expansion" OR "partnership" OR "announced"', hit:'Event-reactive prospects', miss:'Events not reflected in profile text'},
+    {path:'Manual cross-check', value:'Verify in news/company post before outreach', hit:'Prevents false positives', miss:'Paywalled news or noindex pages'}
+  ]
+};
+const SIGNAL_BOOLEAN = {
+  'Job change in last 90 days':'("joined" OR "new role" OR "promoted" OR "moved to")',
+  'Hiring activity':'("hiring" OR "we are hiring" OR "open roles" OR "growing team")',
+  'Content activity in last 30 days':'("posted" OR "shared" OR "wrote" OR "commented")',
+  'Warm-path / mutual connection':'("mutual connection" OR "introduced by" OR "shared network")',
+  'Event or announcement trigger':'("announced" OR "launch" OR "expansion" OR "partnership" OR "opened")'
+};
+
+const state={step:1,vertical:'real_estate',signal:SIGNALS[0],role:ROLES[0]};
+const $=id=>document.getElementById(id);
+
+function effectiveVertical(){return LIB[state.vertical]?state.vertical:FALLBACK[state.vertical]}
+function curr(){return LIB[effectiveVertical()]}
+
+function composeFilters(){ return [...curr().filters, ...SIGNAL_FILTERS[state.signal], {path:'Lead Filters → Title keyword', value:ROLE_KEYWORDS[state.role], hit:'Aligns role layer with outreach message', miss:'Alternative titles outside your keyword set'}]; }
+function composeStackText(){
+  return composeFilters().map((f,i)=>`${i+1}. ${f.path}\n   Value: ${f.value}\n   Returns: ${f.hit}\n   Misses: ${f.miss}`).join('\n\n');
+}
+function composeBoolean(){
+  return `${curr().baseBoolean} AND ${ROLE_KEYWORDS[state.role]} AND ${SIGNAL_BOOLEAN[state.signal]}`;
+}
+function composeGoogle(){ return curr().google.map((q,i)=>`${i+1}) ${q}`).join('\n'); }
+
+function renderOutput(){
+  const data=curr();
+  $('pill').textContent=`${VERTICALS.find(v=>v.key===state.vertical).label} • ${state.signal} • ${state.role.split(' (')[0]}`;
+
+  const filters = composeFilters().map(f=>`<div class="f"><b>${f.path}</b><em>${f.value}</em><span>Returns: ${f.hit}</span><span>Misses: ${f.miss}</span></div>`).join('');
+  $('filters').innerHTML = filters;
+
+  $('stackText').textContent = composeStackText();
+  $('booleanText').textContent = composeBoolean();
+  $('googleText').textContent = composeGoogle();
+  $('qa').innerHTML = data.qa.map(i=>`<li>${i}</li>`).join('');
+  $('angle').textContent = data.angle[state.signal];
+  $('misses').textContent = data.misses;
+  $('fresh').textContent = data.fresh;
+}
+
+function optBtn(v,active,small=''){ return `<button class="opt ${active?'active':''}" data-v="${v}">${v}${small?`<small>${small}</small>`:''}</button>`; }
+
+function renderWizard(){
+  $('steps').innerHTML=[1,2,3].map(n=>`<div class="step ${state.step===n?'active':''}">Step ${n}</div>`).join('');
+  let html='';
+  if(state.step===1){ html+=`<h3 class="question">Step 1 — Pick vertical</h3><div class="opts">${VERTICALS.map(v=>optBtn(v.key===state.vertical?v.label:v.label, v.key===state.vertical, v.note).replace('data-v="'+(v.key===state.vertical?v.label:v.label)+'"','data-v="'+v.key+'"')).join('')}</div>`; }
+  if(state.step===2){ html+=`<h3 class="question">Step 2 — Pick signal class</h3><div class="opts">${SIGNALS.map(s=>optBtn(s, s===state.signal)).join('')}</div>`; }
+  if(state.step===3){ html+=`<h3 class="question">Step 3 — Pick role layer (optional)</h3><div class="opts">${ROLES.map(r=>optBtn(r, r===state.role)).join('')}</div>`; }
+  $('wizard').innerHTML=html;
+
+  $('back').disabled = state.step===1;
+  $('next').textContent = state.step===3 ? 'Done' : 'Next';
+
+  document.querySelectorAll('#wizard .opt').forEach(b=>b.addEventListener('click',()=>{
+    const v=b.getAttribute('data-v');
+    if(state.step===1) state.vertical=v;
+    if(state.step===2) state.signal=v;
+    if(state.step===3) state.role=v;
+    renderWizard(); renderOutput();
+  }));
+}
+
+$('back').addEventListener('click',()=>{ if(state.step>1){state.step--;renderWizard();} });
+$('next').addEventListener('click',()=>{ if(state.step<3){state.step++;renderWizard();} });
+
+document.querySelectorAll('.copy').forEach(btn=>btn.addEventListener('click',async()=>{
+  const id=btn.getAttribute('data-copy');
+  const txt=$(id).textContent;
+  try{ await navigator.clipboard.writeText(txt); const t=btn.textContent; btn.textContent='Copied'; setTimeout(()=>btn.textContent=t,1000); }
+  catch{ btn.textContent='Copy blocked'; setTimeout(()=>btn.textContent='Copy',1000); }
+}));
+
+renderWizard();renderOutput();
+</script>
+</body>
+</html>
